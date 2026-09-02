@@ -435,6 +435,10 @@
   const SELECTOR_CHECK_IN = '0x183ff085';       // checkIn()
   const SELECTOR_SUBMIT_SCORE = '0x8358ba08';   // submitScore(uint256,uint256)
   const SELECTOR_HAS_CHECKED_IN = '0x3504f52b'; // hasCheckedInToday(address)
+  // Base Builder Code attribution (ERC-8021) — appended to the end of calldata.
+  // Contracts ignore the extra trailing bytes; this only affects offchain attribution.
+  const BUILDER_CODE_SUFFIX = '62635f3532736d64696d620b0080218021802180218021802180218021';
+  function withAttribution(data){ return data + BUILDER_CODE_SUFFIX; }
   function encodeUint256(n){ return BigInt(Math.max(0, Math.floor(n))).toString(16).padStart(64, '0'); }
   function encodeAddress(addr){ return addr.toLowerCase().replace('0x', '').padStart(64, '0'); }
   function encodeSubmitScore(score, tide){ return SELECTOR_SUBMIT_SCORE + encodeUint256(score) + encodeUint256(tide); }
@@ -595,7 +599,7 @@
     try {
       const txHash = await window.ethereum.request({
         method: 'eth_sendTransaction',
-        params: [{ from: walletAddress, to: CHECKIN_CONTRACT, data: SELECTOR_CHECK_IN }],
+        params: [{ from: walletAddress, to: CHECKIN_CONTRACT, data: withAttribution(SELECTOR_CHECK_IN) }],
       });
       try { localStorage.setItem(dailyStorageKey(walletAddress), txHash); } catch(e) {}
       dailyStatus.textContent = 'Confirmed';
@@ -1593,7 +1597,7 @@
     }
     submitScoreStatus.textContent = 'Confirm in your wallet\u2026';
     try {
-      const data = encodeSubmitScore(score, wave);
+      const data = withAttribution(encodeSubmitScore(score, wave));
       await window.ethereum.request({
         method: 'eth_sendTransaction',
         params: [{ from: walletAddress, to: CHECKIN_CONTRACT, data }],
